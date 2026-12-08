@@ -306,3 +306,9 @@ Feedback from trying the app, and what changed:
 Verified live (orb, deck of 11 slides and the 4-slide sample): improvised delivery slide by slide; a typed question during slide 5 was answered ("around one hundred twenty builders"), slide 5 was finished, slide 6 followed; "Stop and save" mid-talk gave a 1:38, 31 MB MP4 with captions. Captions were first built from the transcript's own timestamps, which were not reliable (3 of 16 cues started outside any speech); they are now built from the driver's measured speech windows plus the words actually spoken, and a recheck against the decoded audio showed starts within 0.03 to 0.06 s and ends 0.08 to 0.25 s after the sound.
 
 Not verified: a real spoken interruption (the test browser blocks the microphone), echo without headphones, improvise mode on a long deck, whether the presenter keeps to a talking point's facts over many slides, and phone layout of the Edit page.
+
+## Agora started rejecting the SDK's tokens (2026-12-08)
+
+Every start failed with HTTP 401 `{"message":"Token is expired"}`. The clock was right (2 s off), and the App ID and primary certificate in `.env` matched the console. Tested directly against the REST API: tokens from agora-agents 2.14's `generateConvoAIToken` (AccessToken2 with the ConvoAI service privilege) were rejected for every expiry tried, relative or absolute, 300 s or 3600 s, while plain RTC + RTM tokens from `agora-token`'s `RtcTokenBuilder.buildTokenWithRtm` were accepted. With those tokens an agent joined, reached RUNNING, spoke and stopped.
+
+Fix: the app now builds every token itself (`rtcRtmToken` in `lib/agora/server.ts`) and passes it to the SDK: REST calls use the SDK's `authToken` mode, the agent gets a session `token`, and avatars get `agora_token`. The browser token's expiry is now seconds from now; before, it was passed an absolute time, which made it valid far longer than intended. If Agora or the SDK fixes ConvoAI tokens, this can stay as it is.

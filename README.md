@@ -139,6 +139,7 @@ docs/feasibility.md  what was tested, what failed, and the evidence
 |---|---|
 | "Presenter did not connect, trying again" | Normal. Agora dropped an agent; the page starts another. |
 | "The presenter agent could not connect after 6 tries" | Wait a minute and retry. If it persists, check the Agora Console and ask Agora support. |
+| "Agora could not start the agent (HTTP 401)" / "Token is expired" | Check that `AGORA_APP_CERTIFICATE` is the console's current primary certificate and the computer's clock is right. The app builds its own tokens from the certificate, so no temporary token from the console is needed. |
 | "Missing Agora setting: …" | Fill in the named variable in `.env` and restart `pnpm dev`. |
 | "Wrong or missing access code" | Enter the code set as `APP_ACCESS_CODE`. |
 | "This deployment has no APP_ACCESS_CODE" | Set `APP_ACCESS_CODE` in Vercel and redeploy. |

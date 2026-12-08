@@ -12,7 +12,6 @@ import {
   LiveAvatarAvatar,
   MiniMaxTTS,
   OpenAI,
-  generateConvoAIToken,
 } from 'agora-agents';
 import { buildInstructions, type QaSlide } from '../qa/context';
 import type { PresenterPlan } from './presenter';
@@ -63,9 +62,24 @@ function restArea(region: Region | null) {
   return Area.US;
 }
 
-export function agoraClient() {
+/**
+ * An RTC + RTM token (AccessToken2) for one uid in one channel, valid for `seconds` from now.
+ *
+ * Why not the SDK's own tokens: since early December 2026 Agora rejects the tokens that agora-agents 2.14
+ * builds with its ConvoAI service privilege (`generateConvoAIToken`) with HTTP 401 "Token is expired", for
+ * every expiry we tried, while plain RTC + RTM tokens from agora-token authenticate the same REST calls and
+ * let the agent join. So the app builds every token itself, here, and hands them to the SDK.
+ */
+export function rtcRtmToken(channel: string, uid: string | number, seconds = TOKEN_SECONDS): string {
   const { appId, appCertificate } = agoraCredentials();
-  return { appId, client: new AgoraClient({ area: restArea(agoraRegion()), appId, appCertificate }) };
+  return RtcTokenBuilder.buildTokenWithRtm(appId, appCertificate, channel, String(uid), RtcRole.PUBLISHER, seconds, seconds);
+}
+
+/** A REST client authenticated with a token we built (the SDK's "token" auth mode), not one the SDK builds. */
+export function agoraClient(channel = 'convoai-rest', uid: string | number = 0) {
+  const { appId, appCertificate } = agoraCredentials();
+  const client = new AgoraClient({ area: restArea(agoraRegion()), appId, appCertificate, authToken: rtcRtmToken(channel, uid, 600) });
+  return { appId, client };
 }
 
 /** Every avatar bridge Agora lists for us (Anam, LiveAvatar) is built for a 24 kHz voice. */
@@ -119,13 +133,12 @@ export interface StartedSession {
 }
 
 export async function startPresenterSession(plan: Extract<PresenterPlan, { ok: true }>, deck: QaSlide[] | null = null): Promise<StartedSession> {
-  const { appId, appCertificate } = agoraCredentials();
-  const { client } = agoraClient();
-
+  const { appId } = agoraCredentials();
   const channel = `slide-narrator-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+  const { client } = agoraClient(channel, AGENT_UID);
   const uid = String(randomInt(100_000, 9_000_000));
-  const expire = Math.floor(Date.now() / 1000) + TOKEN_SECONDS;
-  const token = RtcTokenBuilder.buildTokenWithRtm(appId, appCertificate, channel, uid, RtcRole.PUBLISHER, expire, expire);
+  // The browser's own token, for this channel and its uid only. Expiry is seconds from now.
+  const token = rtcRtmToken(channel, uid);
 
   let agent = new Agent({
     client,
@@ -145,11 +158,11 @@ export async function startPresenterSession(plan: Extract<PresenterPlan, { ok: t
     avatarUid = AVATAR_UID;
     const quality = process.env.HEYGEN_QUALITY;
     agent = agent.withAvatar(
-      // The SDK fills in this avatar's RTC token itself, so none is passed here.
       new LiveAvatarAvatar({
         apiKey: plan.apiKey,
         avatarId: plan.avatarId,
         agoraUid: AVATAR_UID,
+        agoraToken: rtcRtmToken(channel, AVATAR_UID),
         quality: quality === 'low' || quality === 'high' ? quality : 'medium',
       }),
     );
@@ -164,7 +177,7 @@ export async function startPresenterSession(plan: Extract<PresenterPlan, { ok: t
         // Anam is not token-managed by the SDK, so the avatar's uid and token are passed explicitly.
         additionalParams: {
           agora_uid: AVATAR_UID,
-          agora_token: generateConvoAIToken({ appId, appCertificate, channelName: channel, uid: Number(AVATAR_UID), tokenExpire: TOKEN_SECONDS }),
+          agora_token: rtcRtmToken(channel, AVATAR_UID),
           sample_rate: 24000,
           video_encoding: process.env.ANAM_VIDEO_ENCODING === 'AV1' ? 'AV1' : 'H264',
         },
@@ -180,6 +193,8 @@ export async function startPresenterSession(plan: Extract<PresenterPlan, { ok: t
     // outlast the slow start of an avatar. Pages that close send a stop request; this is the backstop.
     idleTimeout: 120,
     expiresIn: ExpiresIn.hours(1),
+    // The agent's own RTC + RTM token, so the SDK does not build one of its rejected ConvoAI tokens.
+    token: rtcRtmToken(channel, AGENT_UID),
     debug: process.env.AGORA_DEBUG === '1',
   });
   const agentId = await session.start();
@@ -199,11 +214,9 @@ export async function stopAgent(agentId: string): Promise<void> {
   }
 }
 
-/** Low-level agent calls need the same ConvoAI token header that client.stopAgent builds itself. */
+/** Low-level agent calls take an explicit auth header: a short-lived token we built. */
 function convoAiAuth(channelName: string) {
-  const { appId, appCertificate } = agoraCredentials();
-  const token = generateConvoAIToken({ appId, appCertificate, channelName, uid: 0, tokenExpire: 300 });
-  return { headers: { Authorization: `agora token=${token}` } };
+  return { headers: { Authorization: `agora token=${rtcRtmToken(channelName, 0, 300)}` } };
 }
 
 export async function speak(agentId: string, text: string, priority: 'INTERRUPT' | 'APPEND' | 'IGNORE' = 'APPEND', interruptable = false) {
