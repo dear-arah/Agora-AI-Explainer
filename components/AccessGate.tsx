@@ -48,13 +48,17 @@ export function AccessGate({ children }: { children: ReactNode }) {
     }
   }
 
-  if (state === 'checking') return <p className="meta">Checking access…</p>;
+  if (state === 'checking') return <div className="gate"><p className="meta">Checking access…</p></div>;
   if (state === 'misconfigured') {
-    return <div className="notice error" role="alert">This deployment has no APP_ACCESS_CODE set, so it refuses requests. The owner needs to set it and redeploy.</div>;
+    return <div className="gate"><div className="notice error" role="alert">This deployment has no APP_ACCESS_CODE set, so it refuses requests. The owner needs to set it and redeploy.</div></div>;
   }
   if (state === 'needs-code') {
     return (
-      <form className="notice" onSubmit={submit}>
+      <div className="gate">
+      <form className="panel" onSubmit={submit}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img className="brand-logo" src="/agora-logo.png" alt="Agora" width={332} height={114} />
+        <h2>Slide Narrator</h2>
         <label className="field">
           Access code
           <input type="password" value={code} onChange={(e) => setCode(e.target.value)} autoComplete="off" autoFocus />
@@ -65,6 +69,7 @@ export function AccessGate({ children }: { children: ReactNode }) {
         </div>
         {error && <div className="notice error" role="alert">{error}</div>}
       </form>
+      </div>
     );
   }
   return <>{children}</>;

@@ -28,8 +28,16 @@ export default function Upload() {
 
   return (
     <Page>
-      <main className="center">
-        <h1>Slide Narrator</h1>
+      <main className="hero">
+        <div className="hero-orb" aria-hidden>
+          <span className="ring" /><span className="ring" /><span className="ring" />
+          <span className="arc" /><span className="arc b" />
+          <span className="sphere" />
+          <span className="spark" style={{ top: '18%', left: '8%' }} />
+          <span className="spark" style={{ bottom: '12%', right: '14%', opacity: 0.6 }} />
+        </div>
+
+        <h1>Your slides, <b>presented</b>.</h1>
         <p className="sub">Upload a PowerPoint. An AI presenter explains it live, and you download the video.</p>
 
         <label
@@ -39,21 +47,32 @@ export default function Upload() {
           onDragLeave={() => setOver(false)}
           onDrop={(e) => { e.preventDefault(); setOver(false); pick(e.dataTransfer.files); }}
         >
-          <span className="btn primary big">Choose PowerPoint</span>
-          <span className="meta">or drop it here</span>
+          <span className="btn primary big">
+            <svg className="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M8 11V2.5M4.5 6 8 2.5 11.5 6M2.5 11v2.5h11V11" /></svg>
+            Choose PowerPoint
+          </span>
+          <span className="meta">or drop a .pptx or .pdf here</span>
           <input type="file" accept=".pptx,.pdf" multiple hidden disabled={locked} onChange={(e) => { pick(e.target.files); e.target.value = ''; }} />
         </label>
 
         {working && (
           <>
             <div className="progress" role="progressbar" aria-label="Preparing"><i /></div>
-            <p className="status">{app.preparing}</p>
+            <p className="status"><i className="led busy" />{app.preparing}</p>
           </>
         )}
         {app.error && <div className="notice error" role="alert">{app.error}</div>}
         {app.warning && !working && <div className="notice warn">{app.warning}</div>}
 
-        <button className="ghost" disabled={locked} onClick={() => void app.openSample()}>Try the sample deck</button>
+        {!working && (
+          <div className="features">
+            <span className="chip">Script by Gemini</span>
+            <span className="chip">Live voice on Agora</span>
+            <span className="chip">MP4 with captions</span>
+          </div>
+        )}
+
+        <button className="ghost" disabled={locked} onClick={() => void app.openSample()}>Try the sample deck →</button>
       </main>
     </Page>
   );

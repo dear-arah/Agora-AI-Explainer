@@ -114,9 +114,9 @@ export function drawFrame(ctx: CanvasRenderingContext2D, W: number, H: number, i
     const cy = box.y + box.h / 2;
     const radiusCore = (Math.min(box.w, box.h) * 0.76 * (1 + level * 0.18)) / 2;
     const g = ctx.createRadialGradient(cx - radiusCore * 0.3, cy - radiusCore * 0.4, 0, cx, cy, radiusCore);
-    g.addColorStop(0, '#9cc4ff');
-    g.addColorStop(0.6, '#2c4bd6');
-    g.addColorStop(1, '#121a4d');
+    g.addColorStop(0, '#e2f8ff');
+    g.addColorStop(0.6, '#0aa6ec');
+    g.addColorStop(1, '#06274a');
     ctx.fillStyle = g;
     ctx.beginPath();
     ctx.arc(cx, cy, radiusCore, 0, Math.PI * 2);
@@ -124,9 +124,9 @@ export function drawFrame(ctx: CanvasRenderingContext2D, W: number, H: number, i
   }
 
   // Voice glow: a stroke along the edge whose shadow spreads inward, like the preview's inset shadow.
-  ctx.shadowColor = 'rgba(120, 180, 255, 0.85)';
+  ctx.shadowColor = 'rgba(80, 200, 255, 0.85)';
   ctx.shadowBlur = (6 + level * 70) * k;
-  ctx.strokeStyle = 'rgba(120, 180, 255, 0.85)';
+  ctx.strokeStyle = 'rgba(80, 200, 255, 0.85)';
   ctx.lineWidth = (2 + level * 28) * k;
   shapePath(ctx, box, radius);
   ctx.stroke();

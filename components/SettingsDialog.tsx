@@ -16,6 +16,7 @@ export const SettingsDialog = forwardRef<HTMLDialogElement>(function SettingsDia
     <dialog ref={ref} aria-label="Settings">
       <div className="stack">
         <h2>Settings</h2>
+        <hr className="divider" />
 
         <div className="stack">
           <h3>Presenter</h3>
@@ -57,6 +58,7 @@ export const SettingsDialog = forwardRef<HTMLDialogElement>(function SettingsDia
           )}
         </div>
 
+        <hr className="divider" />
         <div className="stack">
           <h3>How it presents</h3>
           <div className="seg" role="group" aria-label="Style">
@@ -67,7 +69,7 @@ export const SettingsDialog = forwardRef<HTMLDialogElement>(function SettingsDia
           <label className="check"><input type="checkbox" checked={app.micOn} onChange={(e) => app.setMicOn(e.target.checked)} /><span>Open the microphone so the audience can speak</span></label>
         </div>
 
-        <div className="row"><form method="dialog"><button className="primary">Done</button></form></div>
+        <form method="dialog" className="row" style={{ justifyContent: 'flex-end' }}><button className="primary">Done</button></form>
       </div>
     </dialog>
   );

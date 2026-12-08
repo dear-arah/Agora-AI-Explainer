@@ -52,41 +52,55 @@ export default function Present() {
 
   const actions = (
     <>
-      <Link className="btn ghost" href="/edit">Edit script</Link>
       <button className="ghost" onClick={() => dialog.current?.showModal()}>Settings</button>
-      <Link className="btn ghost" href="/details">Details</Link>
       <button className="ghost" onClick={async () => { await app.reset(); router.push('/'); }}>New deck</button>
     </>
   );
 
+  const badge = live
+    ? <>{rec.recording ? <i className="dot" aria-label="Recording" /> : <i className="led on" />}{p.mode === 'video' ? 'REC' : 'LIVE'} · {p.pos + 1}/{app.slides.length}</>
+    : busy ? <><i className="led busy" />Connecting</> : null;
+  const presenterLabel = app.presenterMode === 'circle' ? 'Orb' : app.presenterMode === 'photo' ? 'Your picture' : 'Hidden';
+
   return (
     <Page actions={actions}>
       <main className="page">
-        <div className={`present${showChat ? ' with-chat' : ''}`}>
+        <div className="present">
           <div className="present-main">
-            {showVideo ? (
-              // eslint-disable-next-line jsx-a11y/media-has-caption
-              <video className="result-video" src={result.url} controls>
-                {p.captionFiles && <track kind="captions" src={p.captionFiles.vttUrl} srcLang="en" label="Captions" />}
-              </video>
-            ) : (
-              <Stage
-                slideSrc={app.slideUrls?.[p.pos] ?? null}
-                slideTitle={slide.title ?? `Slide ${slide.index}`}
-                layout={app.layout}
-                presenter="orb"
-                photoUrl={app.photoUrl}
-                avatarTrack={null}
-                levelRef={session.levelRef}
-              />
-            )}
+            <div className="stage-frame panel">
+              {showVideo ? (
+                // eslint-disable-next-line jsx-a11y/media-has-caption
+                <video className="result-video" src={result.url} controls>
+                  {p.captionFiles && <track kind="captions" src={p.captionFiles.vttUrl} srcLang="en" label="Captions" />}
+                </video>
+              ) : (
+                <div className="stage-wrap">
+                  {badge && <span className="stage-badge">{badge}</span>}
+                  <Stage
+                    slideSrc={app.slideUrls?.[p.pos] ?? null}
+                    slideTitle={slide.title ?? `Slide ${slide.index}`}
+                    layout={app.layout}
+                    presenter="orb"
+                    photoUrl={app.photoUrl}
+                    avatarTrack={null}
+                    levelRef={session.levelRef}
+                  />
+                </div>
+              )}
+            </div>
 
-            <div className="controls">
+            <div className="dock panel">
               {(p.phase === 'idle' || p.phase === 'error') && (
                 <>
-                  <button className="primary big" onClick={() => void p.start('video')} disabled={Boolean(app.blockedReason)}>Make video</button>
-                  <button className="big" onClick={() => void p.start('live')} disabled={Boolean(app.blockedReason)}>Present live</button>
-                  <span className="status">{app.blockedReason ?? `Video: ready in about ${fmt(app.videoSeconds)}. Live: talk with the presenter.`}</span>
+                  <button className="primary big" onClick={() => void p.start('video')} disabled={Boolean(app.blockedReason)}>
+                    <svg className="icon" viewBox="0 0 16 16" fill="currentColor" aria-hidden><circle cx="8" cy="8" r="5" /></svg>
+                    Make video
+                  </button>
+                  <button className="big" onClick={() => void p.start('live')} disabled={Boolean(app.blockedReason)}>
+                    <svg className="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden><rect x="5.5" y="1.5" width="5" height="8.5" rx="2.5" /><path d="M3 8a5 5 0 0 0 10 0M8 13v1.5" /></svg>
+                    Present live
+                  </button>
+                  <span className="status">{app.blockedReason ?? 'Video: no interaction. Live: talk with the presenter.'}</span>
                 </>
               )}
               {busy && (
@@ -97,25 +111,25 @@ export default function Present() {
               )}
               {live && (
                 <>
-                  <button className="big" onClick={p.stop}>{app.saveVideo ? 'Stop and save' : 'Stop'}</button>
+                  <button className="big" onClick={p.stop}>
+                    <svg className="icon" viewBox="0 0 16 16" fill="currentColor" aria-hidden><rect x="4" y="4" width="8" height="8" rx="1.5" /></svg>
+                    {app.saveVideo ? 'Stop and save' : 'Stop'}
+                  </button>
                   {p.mode === 'live' && (
                     <button onClick={() => void (session.micOn ? session.closeMic() : session.openMic())} aria-pressed={session.micOn}>
-                      {session.micOn ? 'Mic on' : 'Mic off'}
+                      <i className={`led${session.micOn ? ' on' : ''}`} />{session.micOn ? 'Mic on' : 'Mic off'}
                     </button>
                   )}
-                  <span className="status">
-                    {rec.recording && <i className="dot" aria-label="Recording" />}
-                    {p.mode === 'video' ? 'Making your video · ' : ''}Slide {p.pos + 1} of {app.slides.length}
-                  </span>
+                  <span className="status">{p.mode === 'video' ? 'Making your video' : 'Presenting live'} · slide {p.pos + 1} of {app.slides.length}</span>
                 </>
               )}
               {p.phase === 'finished' && (
                 <>
                   {result && <a className="btn primary big" href={result.url} download={result.filename}>Download video</a>}
-                  {p.captionFiles && <a className="btn" href={p.captionFiles.vttUrl} download={result?.filename.replace(/\.\w+$/, '.vtt')}>Captions</a>}
-                  <button onClick={p.backToStart}>Start over</button>
+                  {p.captionFiles && <a className="btn big" href={p.captionFiles.vttUrl} download={result?.filename.replace(/\.\w+$/, '.vtt')}>Captions</a>}
+                  <button className="big" onClick={p.backToStart}>Start over</button>
                   {result && <button className="ghost" onClick={() => { p.clearVideo(); p.backToStart(); }}>Delete</button>}
-                  {!result && <span className="status">Finished.</span>}
+                  {result ? <span className="status mono">{fmt(result.seconds)} · {(result.bytes / 1_000_000).toFixed(1)} MB · {result.ext.toUpperCase()}</span> : <span className="status">Finished.</span>}
                 </>
               )}
               <span className="spacer" />
@@ -129,11 +143,45 @@ export default function Present() {
             )}
             {error && <div className="notice error" role="alert">{error}</div>}
             {session.micError && <div className="notice warn">{session.micError}</div>}
-            {result && <p className="meta">{fmt(result.seconds)} · {(result.bytes / 1_000_000).toFixed(1)} MB · {result.ext.toUpperCase()}</p>}
             {warnings.map((w) => <div key={w} className="notice warn">{w}</div>)}
+
+            <div className="strip" aria-label="Slides">
+              {app.slides.map((s, i) => {
+                const state = app.narr.lines[s.index]?.skip ? 'skip' : i === p.pos && p.phase !== 'idle' ? 'now' : i < p.pos ? 'done' : '';
+                return (
+                  <div key={s.index} className={`strip-item ${state}${app.slideUrls?.[i] ? '' : ' title'}`} aria-current={state === 'now' ? 'step' : undefined}>
+                    {app.slideUrls?.[i]
+                      // eslint-disable-next-line @next/next/no-img-element
+                      ? <img src={app.slideUrls[i]} alt="" />
+                      : (s.title ?? `Slide ${s.index}`)}
+                    <span>{i + 1}</span>
+                  </div>
+                );
+              })}
+            </div>
           </div>
 
-          {showChat && <Conversation lines={session.transcript} canAsk={session.status === 'live'} onAsk={session.ask} />}
+          <aside className="side">
+            <div className="stats panel">
+              <div className="stat"><span className="eyebrow">Slides</span><strong>{app.slides.length}</strong></div>
+              <div className="stat"><span className="eyebrow">Video</span><strong>~{fmt(app.videoSeconds)}</strong></div>
+              <div className="stat"><span className="eyebrow">Style</span><strong className="small">{app.style === 'script' ? 'Read exactly' : 'Improvise'}</strong></div>
+              <div className="stat"><span className="eyebrow">Presenter</span><strong className="small">{presenterLabel}</strong></div>
+            </div>
+
+            {showChat ? (
+              <Conversation lines={session.transcript} canAsk={session.status === 'live'} onAsk={session.ask} />
+            ) : (
+              <div className="side-card panel">
+                <div className="head"><h3>{app.fileName || 'Deck'}</h3></div>
+                <div className="side-links">
+                  <Link href="/edit">Edit the script <span className="arrow">→</span></Link>
+                  <button onClick={() => dialog.current?.showModal()}>Presenter and style <span className="arrow">→</span></button>
+                  <Link href="/details">Session details <span className="arrow">→</span></Link>
+                </div>
+              </div>
+            )}
+          </aside>
         </div>
       </main>
       <SettingsDialog ref={dialog} />

@@ -1,5 +1,4 @@
 'use client';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { Page } from '@/components/Page';
@@ -21,8 +20,17 @@ export default function Details() {
   // The live driver holds a second after each slide so a late reply is noticed, so drift is measured against that.
   const rows = p.timings ? summarizeTimings(p.timings, 1000) : [];
   return (
-    <Page actions={<Link className="btn primary" href="/present">Back</Link>}>
+    <Page>
       <main className="page">
+        <section className="block">
+          <div className="tiles panel">
+            <div className="stat"><span className="eyebrow">Slides</span><strong>{app.slides.length}</strong></div>
+            <div className="stat"><span className="eyebrow">Status</span><strong className="small">{p.phase}</strong></div>
+            <div className="stat"><span className="eyebrow">Agent</span><strong className="small">{session.agentState ?? 'not connected'}</strong></div>
+            <div className="stat"><span className="eyebrow">Video</span><strong>{rec.result ? `${rec.result.seconds.toFixed(0)}s` : '–'}</strong></div>
+          </div>
+        </section>
+
         <section className="block">
           <h2>Deck</h2>
           <p className="meta">
@@ -50,7 +58,7 @@ export default function Details() {
         <section className="block">
           <h2>Slides</h2>
           {rows.length === 0 ? <p className="meta">Nothing recorded yet.</p> : (
-            <table>
+            <div className="table-panel panel"><table>
               <thead><tr><th>Slide</th><th>Lead</th><th>Speech</th><th>Lag</th><th>Drift</th><th>Interruptions</th></tr></thead>
               <tbody>
                 {rows.map((r, i) => (
@@ -60,14 +68,14 @@ export default function Details() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </table></div>
           )}
           <p className="meta">Lead: slide shown to first word. Lag: sound after the end signal. Drift: slide change versus the end of sound.</p>
         </section>
 
         <section className="block">
           <h2>Agent events</h2>
-          <pre className="log">{session.events.length ? session.events.map((e) => `${(e.at / 1000).toFixed(2)}s  ${e.state}`).join('\n') : 'No events yet.'}</pre>
+          <pre className="log panel">{session.events.length ? session.events.map((e) => `${(e.at / 1000).toFixed(2)}s  ${e.state}`).join('\n') : 'No events yet.'}</pre>
         </section>
       </main>
     </Page>
