@@ -1,6 +1,6 @@
 'use client';
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { BLOCK_SECONDS } from '@/lib/narration/timing';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { PRESENT_WORDS_PER_SLIDE } from '@/lib/narration/timing';
 import type { QaSlide } from '@/lib/qa/context';
 import { DEFAULT_LAYOUT, type PresenterLayout } from '@/lib/stage/layout';
 import { buildPlaylist, type PresentStyle } from '@/lib/stage/playlist';
@@ -36,12 +36,14 @@ function useAppState() {
         narration: narr.lines[s.index]?.text ?? '', skipped: !!narr.lines[s.index]?.skip,
       })),
       style,
+      PRESENT_WORDS_PER_SLIDE,
     ),
     [slides, narr.lines, style],
   );
 
-  // A video-only run reads the written script exactly; with no script it improvises from the slide text.
-  const videoStyle: PresentStyle = narr.hasAny ? 'script' : 'improvise';
+  // A video-only run presents the same way as a live one (improvising from the script and the slide's own
+  // text by default). "Read it exactly" reads the script word for word, when there is one.
+  const videoStyle: PresentStyle = style === 'script' && narr.hasAny ? 'script' : 'improvise';
   const videoPlaylist = useMemo(
     () => buildPlaylist(
       slides.map((s, i) => ({
@@ -49,6 +51,7 @@ function useAppState() {
         narration: narr.lines[s.index]?.text ?? '', skipped: !!narr.lines[s.index]?.skip,
       })),
       videoStyle,
+      PRESENT_WORDS_PER_SLIDE,
     ),
     [slides, narr.lines, videoStyle],
   );
@@ -71,8 +74,12 @@ function useAppState() {
   });
 
   // After a deck loads, draft the script (once, and only if the user agreed to send slide text to Gemini).
+  // Once per deck: React may run this effect twice in development, which would ask Gemini twice.
+  const wroteFor = useRef<unknown>(null);
   useEffect(() => {
     if (!pendingWrite || slides.length === 0 || ingest.busy) return;
+    if (wroteFor.current === slides) return;
+    wroteFor.current = slides;
     setPendingWrite(false);
     void narr.write();
   }, [pendingWrite, slides, ingest.busy, narr]);
@@ -105,7 +112,6 @@ function useAppState() {
   let blockedReason: string | null = null;
   if (missing.length) blockedReason = `Missing Agora setting: ${missing.join(', ')}.`;
   else if (playlist.length === 0) blockedReason = 'There is nothing to present. Edit the script or add text to the slides.';
-  else if (narr.seconds > BLOCK_SECONDS) blockedReason = 'The script is too long to record (over 2:30). Shorten it or skip slides.';
 
   return {
     ...ingest, narr, present, layout: shownLayout, setLayout, photoUrl: shownPhoto, hasPhoto: Boolean(photoUrl), setPhoto,

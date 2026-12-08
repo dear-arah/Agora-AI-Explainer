@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { SlideContent } from '@/lib/ingest/types';
 import { requestNarration } from '@/lib/narration/client';
-import { durationStatus, totalSeconds } from '@/lib/narration/timing';
+import { totalSeconds } from '@/lib/narration/timing';
 import { NarrationError } from '@/lib/narration/types';
 
 export interface Line { text: string; skip: boolean }
@@ -20,7 +20,6 @@ export function useNarration(slides: SlideContent[], images: Blob[] | null) {
   const narrations = useMemo(() => slides.map((s) => (lines[s.index]?.skip ? '' : (lines[s.index]?.text ?? ''))), [slides, lines]);
   const hasAny = slides.some((s) => lines[s.index]);
   const seconds = totalSeconds(narrations);
-  const status = durationStatus(seconds);
 
   const write = useCallback(async (): Promise<boolean> => {
     setBusy(true);
@@ -44,5 +43,5 @@ export function useNarration(slides: SlideContent[], images: Blob[] | null) {
     setLines((l) => ({ ...l, [index]: { ...(l[index] ?? { text: '', skip: false }), ...patch } }));
   }, []);
 
-  return { lines, narrations, hasAny, seconds, status, busy, error, source, write, edit };
+  return { lines, narrations, hasAny, seconds, busy, error, source, write, edit };
 }

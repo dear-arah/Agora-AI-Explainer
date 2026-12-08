@@ -326,3 +326,23 @@ Fix: the app now builds every token itself (`rtcRtmToken` in `lib/agora/server.t
 - **"Make video" is the main button**, first and highlighted; "Present live" is second.
 - **Presenter tabs in Settings are Circle, Hidden and Self-upload** (the rectangle is gone from the interface). Self-upload keeps the picture permission checkbox and shows the circle until a picture is added.
 - **Follow-up, same day:** retries alone did not help, because the overload is per model. Google's reason, now logged on the server, was "gemini-4-hydrogen is currently experiencing high demand". A direct check showed gemini-4-hydrogen, gemini-flash-latest and gemini-3.8-flash all answering 503 while gemini-flash-lite-latest answered normally. The narration now tries the main model, then a fallback model (`LLM_FALLBACK_MODELS`, default gemini-flash-lite-latest) with slide images, then the fallback with text only. On the user's 11-slide PDF the main model was busy, the fallback wrote all 11 lines in 10 s, and the Edit page showed them.
+
+## Smarter scripts and richer presenting (2026-12-08)
+
+The user found the script too thin: about 250 words for the whole deck meant one short sentence per slide on an 11-slide deck, and "Make video" read that line verbatim.
+
+- **Script prompt:** Gemini now first works out what the deck is for and who it is for, then gives each slide its key message plus the one or two specifics that make the point (numbers, names, dates), links slides, and opens and closes the talk. On the user's 11-slide PDF the lines went from about one sentence to 22 to 30 words with real specifics.
+- **Presenter cue:** each slide's cue now carries the script line as the key message, the slide's own text, its speaker notes, the previous slide's title for a transition, and whether it opens or closes the talk, with a word target ("about N words, at most N+5").
+- **Make video** now presents the same way as live mode (improvising from that context) unless "Read it exactly" is chosen.
+- **Length:** the first try ran 2:41 (over the 2:30 limit), because improvised delivery adds words and each slide adds about 2 s of gaps. The budget is now 230 words for the deck, script lines at most 5 words over target, and the presenter aims for the deck budget per slide. Second run on the same deck: 2:02, 216 spoken words, still mentioning dates, prices, reach, tiers and past partners.
+- **Watch for:** improvising can blur facts. In that run the presenter said "over 1,200 participants from seven universities", mixing the slide's 2026 turnout (946 from seven universities) with the 2027 target (1,200). "Read it exactly" avoids this.
+
+## No length limit (2026-12-08)
+
+At the user's request the 2:00 warning and 2:30 block are gone, so the presenter can show what the agent can do.
+
+- **Script:** about 45 words per slide (two to four sentences; dense slides up to 65), no longer divided across the deck.
+- **Presenter:** told to take the time each slide deserves: about 70 words for a full slide, up to 110 for a dense one, a sentence or two for a title or closing slide, covering the key message, its specifics and what they mean for the audience. The agent's answer cap went from 220 to 450 tokens so it is not cut off.
+- **Gemini fallbacks:** the main model and the first fallback were both busy in one run, so the chain is now gemini-flash-lite-latest, gemini-3.5-flash-lite, gemini-3.1-flash-lite (the last try text only), and a model that is no longer offered (404) moves on to the next. In dev, React ran the script request twice; it now runs once per deck.
+- **Result on the user's 11-slide PDF:** a 6:12 video, 84.6 MB, about 806 spoken words, no warnings, about 35 seconds a slide. The 2026 and 2027 figures were kept apart correctly this time ("946 participants and 205 projects" in 2026, "aim to exceed 1,200" in 2027). The tone leans promotional in places.
+- **Size:** about 14 MB a minute for a busy deck, all held in the browser tab until downloaded; a 20-minute talk would be about 300 MB.

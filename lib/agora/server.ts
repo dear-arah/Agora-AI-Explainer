@@ -150,7 +150,7 @@ export async function startPresenterSession(plan: Extract<PresenterPlan, { ok: t
     parameters: { data_channel: 'rtm', enable_error_message: true, enable_metrics: true },
   })
     .withStt(new DeepgramSTT({ model: 'nova-3', language: 'en' }))
-    .withLlm(new OpenAI({ model: 'gpt-4o-mini', params: { max_tokens: 220, temperature: 0.6 } }))
+    .withLlm(new OpenAI({ model: 'gpt-4o-mini', params: { max_tokens: 450, temperature: 0.6 } }))
     .withTts(buildTts(plan.kind === 'orb' ? undefined : AVATAR_SAMPLE_RATE));
 
   let avatarUid: string | null = null;

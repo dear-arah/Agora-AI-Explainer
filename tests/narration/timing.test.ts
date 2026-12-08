@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { countWords, durationStatus, estimateSeconds, totalSeconds, wordBudget } from '@/lib/narration/timing';
+import { countWords, estimateSeconds, totalSeconds, wordBudget } from '@/lib/narration/timing';
 
 describe('timing', () => {
   it('counts words', () => {
@@ -18,17 +18,10 @@ describe('timing', () => {
     expect(totalSeconds(['', ' '], 1)).toBe(0);
   });
 
-  it('warns above 2 minutes and blocks above 2.5 minutes', () => {
-    expect(durationStatus(119)).toBe('ok');
-    expect(durationStatus(121)).toBe('warn');
-    expect(durationStatus(150)).toBe('warn');
-    expect(durationStatus(151)).toBe('blocked');
-  });
 
   it('gives each slide a share of about 250 words, between 8 and 40', () => {
-    expect(wordBudget(5)).toBe(40);
-    expect(wordBudget(10)).toBe(25);
-    expect(wordBudget(24)).toBe(10);
-    expect(wordBudget(100)).toBe(8);
+    // the same generous length whatever the deck size: there is no cap on the whole video
+    expect(wordBudget(5)).toBe(45);
+    expect(wordBudget(40)).toBe(45);
   });
 });

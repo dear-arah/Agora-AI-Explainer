@@ -45,8 +45,9 @@ export default function Present() {
     ? Math.min(0.98, (p.pos + Math.min(0.9, (now - slideStart) / 1000 / perSlide)) / app.slides.length)
     : 0;
   const error = p.runError ?? (p.phase === 'error' ? session.error : null);
+  // An improvised talk has no fixed length to compare with, so only a read-exactly video gets the length check.
   const warnings = result
-    ? videoWarnings({ seconds: result.seconds, estimatedSeconds: app.narr.seconds, peakLevel: result.peakLevel, hiddenSeconds: result.hiddenSeconds, bytes: result.bytes, ext: result.ext })
+    ? videoWarnings({ seconds: result.seconds, estimatedSeconds: app.style === 'script' ? app.narr.seconds : 0, peakLevel: result.peakLevel, hiddenSeconds: result.hiddenSeconds, bytes: result.bytes, ext: result.ext })
     : [];
 
   const actions = (

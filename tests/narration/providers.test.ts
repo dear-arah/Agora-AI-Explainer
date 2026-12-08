@@ -81,11 +81,12 @@ describe('gemini provider', () => {
     const fetchMock = vi.spyOn(globalThis, 'fetch')
       .mockImplementationOnce(() => jsonResponse({}, 503))
       .mockImplementationOnce(() => jsonResponse({}, 503))
+      .mockImplementationOnce(() => jsonResponse({}, 503))
       .mockImplementation(() => jsonResponse(geminiBody('{"slides":[{"index":1,"narration":"Ok."},{"index":2,"narration":""}]}')));
     await generateNarration(slides);
     const bodies = fetchMock.mock.calls.map(([, init]) => JSON.parse(String((init as RequestInit).body)));
     const hasImage = (b: { input: { type: string }[] }) => b.input.some((p) => p.type === 'image');
-    expect(bodies.map(hasImage)).toEqual([true, true, false]);
+    expect(bodies.map(hasImage)).toEqual([true, true, true, false]);
   });
 
   it('switches to the fallback model when the main one is busy, and reports which model wrote it', async () => {
@@ -106,14 +107,14 @@ describe('gemini provider', () => {
     expect(models).toEqual(['gemini-4-hydrogen', 'model-b', 'model-c']);
   });
 
-  it('says plainly that Gemini is busy after three busy replies, and that the presenter will improvise', async () => {
+  it('says plainly that Gemini is busy after every model is busy, and that the presenter will improvise', async () => {
     const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(() => jsonResponse({}, 503));
     const err = await generateNarration(slides).catch((e) => e);
     expect(err).toBeInstanceOf(NarrationError);
     expect(err.status).toBe(503);
     expect(err.message).toContain('busy');
     expect(err.message).toContain('improvise');
-    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(fetchMock).toHaveBeenCalledTimes(4); // the main model and three fallbacks
   });
 
   it('treats a timeout like a busy reply', async () => {
@@ -121,6 +122,14 @@ describe('gemini provider', () => {
       .mockImplementationOnce(() => Promise.reject(new DOMException('timed out', 'TimeoutError')))
       .mockImplementation(() => jsonResponse(geminiBody('{"slides":[{"index":1,"narration":"Ok."},{"index":2,"narration":""}]}')));
     await expect(generateNarration(slides)).resolves.toMatchObject({ provider: 'gemini' });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('moves on to the next model when one is no longer offered (404)', async () => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch')
+      .mockImplementationOnce(() => jsonResponse({ error: { message: 'no longer available' } }, 404))
+      .mockImplementation(() => jsonResponse(geminiBody('{"slides":[{"index":1,"narration":"Ok."},{"index":2,"narration":""}]}')));
+    await expect(generateNarration(slides)).resolves.toMatchObject({ model: 'gemini-flash-lite-latest' });
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 

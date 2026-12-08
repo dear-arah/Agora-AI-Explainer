@@ -15,9 +15,12 @@ export function buildPrompt(slides: PromptSlide[], wordsPerSlide: number): strin
   return `You write the spoken script for an AI presenter who walks an audience through a slide deck, one slide at a time.
 
 Rules:
-- Speak in the first person, warm and plain, as if talking to colleagues. No markdown, emoji, bullet characters or stage directions.
-- Write one or two short sentences per slide, at most ${wordsPerSlide} words. Shorter is better.
-- Do not read the slide word for word. Say what matters about it. Speaker notes, when present, are the best source for what to say.
+- First work out what the deck is for and who it is for (for example a pitch to partners, a lesson, a project update), and make every slide's line serve that story.
+- For each slide, say its key message and the one or two specifics on it that make the point: a number, a name, a date, a comparison. Never just restate the title.
+- Link slides naturally when it helps the story flow. Open the talk on the first slide and close it on the last.
+- Aim for about ${wordsPerSlide} words per slide: two to four spoken sentences that explain, not just label. A title or closing slide can be shorter; a slide dense with data can take up to ${wordsPerSlide + 20}.
+- Speak in the first person, warm and plain, as if talking to the deck's audience. No markdown, emoji, bullet characters or stage directions.
+- Do not read the slide word for word. Speaker notes, when present, are the best source for what to say.
 - Write numbers and symbols the way they are spoken ("32 percent", "two point one").
 - Never read out URLs or long identifiers. Say "the link on screen" instead.
 - If a slide image is attached, use it for context, especially for slides that have little or no text.

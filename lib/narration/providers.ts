@@ -16,10 +16,11 @@ const TIMEOUT_MS = 55_000;
 /** The whole narration request must fit in the route's 60 s limit (Vercel). */
 const BUDGET_MS = 55_000;
 const ATTEMPT_TIMEOUT_MS = 25_000;
-const TRANSIENT = new Set([429, 500, 502, 503, 504]);
+// Busy, rate-limited, failing, or (404) a model that is no longer offered: in each case try the next model.
+const TRANSIENT = new Set([404, 429, 500, 502, 503, 504]);
 const DEFAULT_GEMINI_MODEL = 'gemini-4-hydrogen';
 /** Used when the main model is overloaded (Google answers 503 "high demand" model by model). */
-const DEFAULT_FALLBACK_MODELS = 'gemini-flash-lite-latest';
+const DEFAULT_FALLBACK_MODELS = 'gemini-flash-lite-latest,gemini-3.5-flash-lite,gemini-3.1-flash-lite';
 
 function slideInfo(slides: SlideInput[]) {
   const withoutImages = slides.map(({ imageBase64: _drop, ...rest }) => rest);
@@ -62,16 +63,12 @@ async function gemini(slides: SlideInput[]): Promise<NarrationResult> {
     withImages.push({ type: 'image', data: s.imageBase64, mime_type: 'image/jpeg' });
   }
   // Gemini's free tier often answers "busy" (503, "high demand") or "slow down" (429), and it does so per model.
-  // So: try the main model, then a lighter fallback model, then that fallback with text only (a much smaller
-  // request; the slide text carries most of what the script needs).
+  // So: try the main model, then each fallback model in turn; the last try is text only (a much smaller request;
+  // the slide text carries most of what the script needs).
   const fallbacks = (process.env.LLM_FALLBACK_MODELS ?? DEFAULT_FALLBACK_MODELS).split(',').map((m) => m.trim()).filter(Boolean);
-  const backup = fallbacks[0] ?? model;
   const images = withImages.length > 1 ? withImages : textOnly;
-  const attempts: { model: string; input: unknown[] }[] = [
-    { model, input: images },
-    { model: backup, input: images },
-    { model: fallbacks[1] ?? backup, input: textOnly },
-  ];
+  const chain = [model, ...(fallbacks.length ? fallbacks : [model, model])];
+  const attempts = chain.map((m, i) => ({ model: m, input: i === chain.length - 1 ? textOnly : images }));
   const deadline = Date.now() + BUDGET_MS;
   const base = Number(process.env.GEMINI_RETRY_BASE_MS ?? 1500);
 
@@ -91,7 +88,8 @@ async function gemini(slides: SlideInput[]): Promise<NarrationResult> {
   let lastStatus = 0;
   let used = model;
   for (let i = 0; i < attempts.length; i++) {
-    if (i > 0) await new Promise((r) => setTimeout(r, base * i));
+    // A different model needs no long back-off; the same model gets a little longer each time.
+    if (i > 0) await new Promise((r) => setTimeout(r, attempts[i].model === attempts[i - 1].model ? base * i : base / 2));
     const remaining = deadline - Date.now();
     if (remaining < 5_000) break;
     const timeoutMs = i === attempts.length - 1 ? remaining : Math.min(ATTEMPT_TIMEOUT_MS, remaining);

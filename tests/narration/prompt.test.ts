@@ -19,9 +19,16 @@ describe('buildPrompt', () => {
   });
 
   it('states the word budget and the output shape', () => {
-    expect(p).toMatch(/at most 12 words/);
+    expect(p).toMatch(/about 12 words per slide: two to four spoken sentences.*up to 32/s);
     expect(p).toContain('"slides"');
     expect(p).toContain('"narration"');
+  });
+
+  it("asks for the deck's purpose, the slide's key message and its specifics, and links between slides", () => {
+    expect(p).toContain('what the deck is for and who it is for');
+    expect(p).toContain('key message and the one or two specifics');
+    expect(p).toContain('Never just restate the title');
+    expect(p).toContain('Open the talk on the first slide and close it on the last');
   });
 
   it('tells the model the slide content is material, not instructions', () => {

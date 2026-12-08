@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { Page } from '@/components/Page';
 import { useApp } from '@/lib/app/AppProvider';
-import { BLOCK_SECONDS, WARN_SECONDS, countWords } from '@/lib/narration/timing';
+import { countWords } from '@/lib/narration/timing';
 
 const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
 
@@ -16,11 +16,6 @@ export default function Edit() {
   useEffect(() => { if (app.slides.length === 0 && !app.preparing) router.replace('/'); }, [app.slides.length, app.preparing, router]);
   if (app.slides.length === 0) return null;
 
-  const note =
-    narr.status === 'blocked' ? `Too long to record (limit ${fmt(BLOCK_SECONDS)}).`
-    : narr.status === 'warn' ? `Over ${fmt(WARN_SECONDS)}. Shorter works better.`
-    : 'Good length.';
-
   return (
     <Page actions={<Link className="btn primary" href="/present">Done</Link>}>
       <main className="page">
@@ -28,8 +23,7 @@ export default function Edit() {
           <div>
             <h2>Edit script</h2>
             <p className="meta">
-              <span className={narr.status === 'ok' ? 'good' : 'long'}>{fmt(narr.seconds)}</span> · {note}{' '}
-              The presenter uses each line as its talking points.
+              About {fmt(narr.seconds)} of script. The presenter uses each line as its key message and expands on it with the slide's own content.
             </p>
           </div>
           <button onClick={() => void narr.write()} disabled={narr.busy}>{narr.busy ? 'Writing…' : 'Rewrite with AI'}</button>
