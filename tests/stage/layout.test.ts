@@ -30,6 +30,12 @@ describe('presenterStyle', () => {
     expect(presenterStyle({ ...DEFAULT_LAYOUT, shape: 'hidden' }).display).toBe('none');
   });
 
+  it('is smaller and see-through by default, so it does not hide the slide', () => {
+    expect(DEFAULT_LAYOUT.sizePct).toBeLessThanOrEqual(16);
+    expect(DEFAULT_LAYOUT.opacity).toBeLessThan(1);
+    expect(presenterStyle(DEFAULT_LAYOUT).opacity).toBe(DEFAULT_LAYOUT.opacity);
+  });
+
   it('sizes the presenter as a percentage of the stage width', () => {
     expect(presenterStyle({ ...DEFAULT_LAYOUT, sizePct: 30 }).width).toBe('30%');
   });
@@ -40,5 +46,11 @@ describe('clampLayout', () => {
     expect(clampLayout({ ...DEFAULT_LAYOUT, sizePct: 2 }).sizePct).toBe(10);
     expect(clampLayout({ ...DEFAULT_LAYOUT, sizePct: 90 }).sizePct).toBe(40);
     expect(clampLayout({ ...DEFAULT_LAYOUT, sizePct: Number.NaN }).sizePct).toBe(DEFAULT_LAYOUT.sizePct);
+  });
+
+  it('keeps the opacity between 20% and solid', () => {
+    expect(clampLayout({ ...DEFAULT_LAYOUT, opacity: 0 }).opacity).toBe(0.2);
+    expect(clampLayout({ ...DEFAULT_LAYOUT, opacity: 3 }).opacity).toBe(1);
+    expect(clampLayout({ ...DEFAULT_LAYOUT, opacity: Number.NaN }).opacity).toBe(DEFAULT_LAYOUT.opacity);
   });
 });

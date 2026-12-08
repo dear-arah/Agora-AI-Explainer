@@ -85,21 +85,25 @@ export function drawFrame(ctx: CanvasRenderingContext2D, W: number, H: number, i
   const k = box.w / 280; // sizes below are the preview's, in a 280 px wide box
   const radius = W * 0.012;
 
-  // Drop shadow under the presenter.
-  ctx.save();
-  ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
-  ctx.shadowBlur = 24 * k;
-  ctx.shadowOffsetY = 6 * k;
-  ctx.fillStyle = '#111';
-  shapePath(ctx, box, radius);
-  ctx.fill();
-  ctx.restore();
+  const alpha = clampLayout(input.layout).opacity;
+
+  // A picture gets a frame and a drop shadow; the orb floats over the slide with nothing behind it.
+  if (input.photo) {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
+    ctx.shadowBlur = 24 * k;
+    ctx.shadowOffsetY = 6 * k;
+    ctx.fillStyle = '#111';
+    shapePath(ctx, box, radius);
+    ctx.fill();
+    ctx.restore();
+  }
 
   ctx.save();
+  ctx.globalAlpha = alpha; // see-through, so the slide underneath stays readable
   shapePath(ctx, box, radius);
   ctx.clip();
-  ctx.fillStyle = '#0b1030';
-  ctx.fillRect(box.x, box.y, box.w, box.h);
 
   if (input.photo) {
     const { w, h } = dims(input.photo);

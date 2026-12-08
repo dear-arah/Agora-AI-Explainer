@@ -3,8 +3,8 @@ import { containRect, coverCrop, drawFrame, presenterBox, type Drawable } from '
 import { DEFAULT_LAYOUT } from '@/lib/stage/layout';
 
 describe('presenterBox', () => {
-  it('puts the default circle bottom right, 22% wide, square', () => {
-    const b = presenterBox(DEFAULT_LAYOUT, 1280, 720)!;
+  it('puts a 22% circle bottom right, square', () => {
+    const b = presenterBox({ ...DEFAULT_LAYOUT, sizePct: 22 }, 1280, 720)!;
     expect(b.circle).toBe(true);
     expect(b.w).toBeCloseTo(281.6, 1);
     expect(b.h).toBeCloseTo(b.w, 5);
@@ -13,7 +13,7 @@ describe('presenterBox', () => {
   });
 
   it('uses a 16:9 box for a rectangle', () => {
-    const b = presenterBox({ shape: 'rect', corner: 'top-left', sizePct: 30 }, 1280, 720)!;
+    const b = presenterBox({ shape: 'rect', corner: 'top-left', sizePct: 30, opacity: 1 }, 1280, 720)!;
     expect(b.circle).toBe(false);
     expect(b.w / b.h).toBeCloseTo(16 / 9, 5);
     expect(b.x).toBeCloseTo(32, 5);
@@ -21,8 +21,8 @@ describe('presenterBox', () => {
   });
 
   it('is absent when hidden, and clamps absurd sizes like the preview does', () => {
-    expect(presenterBox({ shape: 'hidden', corner: 'top-left', sizePct: 22 }, 1280, 720)).toBeNull();
-    expect(presenterBox({ shape: 'circle', corner: 'top-left', sizePct: 90 }, 1000, 500)!.w).toBe(400);
+    expect(presenterBox({ shape: 'hidden', corner: 'top-left', sizePct: 22, opacity: 1 }, 1280, 720)).toBeNull();
+    expect(presenterBox({ shape: 'circle', corner: 'top-left', sizePct: 90, opacity: 1 }, 1000, 500)!.w).toBe(400);
   });
 
   it('scales with the frame so a recording matches the preview at any size', () => {
@@ -84,6 +84,13 @@ describe('drawFrame', () => {
     expect(calls.indexOf('drawImage')).toBeLessThan(calls.indexOf('clip'));
     expect(calls).toContain('arc'); // the orb core
     expect(calls.filter((c) => c === 'drawImage')).toHaveLength(1); // slide only, no photo
+  });
+
+  it('draws the orb see-through with no box behind it', () => {
+    const { ctx, calls } = fakeCtx();
+    drawFrame(ctx, 1280, 720, { ...base, slide: image(1920, 1080) });
+    expect(calls.filter((c) => c === 'fillRect')).toHaveLength(1); // only the black stage background
+    expect((ctx as unknown as { globalAlpha: number }).globalAlpha).toBe(DEFAULT_LAYOUT.opacity);
   });
 
   it('draws the user picture instead of the orb core', () => {

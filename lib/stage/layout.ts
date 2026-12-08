@@ -6,16 +6,20 @@ export interface PresenterLayout {
   corner: Corner;
   /** Presenter width as a percentage of the stage width. */
   sizePct: number;
+  /** 0.2 (faint) to 1 (solid). The orb is see-through by default so it never hides the slide. */
+  opacity: number;
 }
 
-export const DEFAULT_LAYOUT: PresenterLayout = { shape: 'circle', corner: 'bottom-right', sizePct: 22 };
+export const DEFAULT_LAYOUT: PresenterLayout = { shape: 'circle', corner: 'bottom-right', sizePct: 15, opacity: 0.55 };
 
 const MIN_SIZE = 10;
 const MAX_SIZE = 40;
+const MIN_OPACITY = 0.2;
 
 export function clampLayout(l: PresenterLayout): PresenterLayout {
   const size = Number.isFinite(l.sizePct) ? Math.min(MAX_SIZE, Math.max(MIN_SIZE, l.sizePct)) : DEFAULT_LAYOUT.sizePct;
-  return { ...l, sizePct: size };
+  const opacity = Number.isFinite(l.opacity) ? Math.min(1, Math.max(MIN_OPACITY, l.opacity)) : DEFAULT_LAYOUT.opacity;
+  return { ...l, sizePct: size, opacity };
 }
 
 /**
@@ -34,5 +38,6 @@ export function presenterStyle(layout: PresenterLayout): Record<string, string |
     aspectRatio: l.shape === 'circle' ? '1 / 1' : '16 / 9',
     borderRadius: l.shape === 'circle' ? '50%' : '12px',
     overflow: 'hidden',
+    opacity: l.opacity,
   };
 }

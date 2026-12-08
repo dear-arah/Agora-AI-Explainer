@@ -11,9 +11,14 @@ import { useStageSession } from '@/lib/stage/useStageSession';
 import type { QaSlide } from '@/lib/qa/context';
 
 export type Phase = 'idle' | 'connecting' | 'live' | 'finished' | 'error';
+/** live: the audience can talk to the presenter. video: no interaction, just make the video. */
+export type RunMode = 'live' | 'video';
 
 export interface RunSettings {
   playlist: PlayItem[];
+  /** What a video-only run says: the script exactly when there is one. */
+  videoPlaylist: PlayItem[];
+  videoStyle: PresentStyle;
   qaContext: QaSlide[];
   slideUrls: string[] | null;
   photoUrl: string | null;
@@ -38,6 +43,8 @@ export function usePresentation(settings: RunSettings) {
   const [runError, setRunError] = useState<string | null>(null);
   const [timings, setTimings] = useState<SlideTiming[] | null>(null);
   const [captionFiles, setCaptionFiles] = useState<CaptionFiles | null>(null);
+  const [mode, setMode] = useState<RunMode>('live');
+  const [startedAt, setStartedAt] = useState<number | null>(null);
 
   // Everything the run reads is kept in refs so a long run never sees stale settings.
   const cfg = useRef(settings);
@@ -55,9 +62,14 @@ export function usePresentation(settings: RunSettings) {
     });
   }, []);
 
-  const start = useCallback(async (avatarParam?: string) => {
+  const start = useCallback(async (runMode: RunMode = 'live', avatarParam?: string) => {
     if (driver.current || phase === 'connecting') return;
     const c = cfg.current;
+    const video = runMode === 'video';
+    const style = video ? c.videoStyle : c.style;
+    const record = video || c.saveVideo;
+    setMode(runMode);
+    setStartedAt(null);
     setRunError(null);
     setTimings(null);
     rec.clear();
@@ -74,21 +86,22 @@ export function usePresentation(settings: RunSettings) {
     const ok = await session.start('orb', avatarParam, c.qaContext);
     if (!ok) { setPhase('error'); return; }
     setPhase('live');
-    if (c.micOn) await session.openMic(); // never blocks the talk: without a microphone the audience can still type
+    // Live: open the microphone so the audience can break in (it never blocks the talk; they can still type).
+    if (!video && c.micOn) await session.openMic();
 
     const d = new SlideDriver(
       {
-        speak: c.style === 'improvise' ? (text) => session.cue(text) : (text) => session.speak(text, 'INTERRUPT', true),
+        speak: style === 'improvise' ? (text) => session.cue(text) : (text) => session.speak(text, 'INTERRUPT', !video),
         showSlide: (p) => { frame.current.pos = p; setPos(p); },
         getLevel: () => session.levelRef.current,
       },
-      { interruptions: true },
+      { interruptions: !video },
     );
     driver.current = d;
     const offState = session.onAgentState((s) => d.handleAgentState(s));
     const offUser = session.onUserActivity(() => d.handleUserActivity());
     try {
-      if (c.saveVideo) {
+      if (record) {
         await rec.begin({
           slideUrls: c.slideUrls,
           photoUrl: c.photoUrl,
@@ -101,10 +114,11 @@ export function usePresentation(settings: RunSettings) {
           }),
         });
       }
-      const res = await d.play(c.playlist);
+      setStartedAt(Date.now());
+      const res = await d.play(video ? c.videoPlaylist : c.playlist);
       setTimings(res.timings);
       await session.closeMic();
-      if (c.saveVideo) {
+      if (record) {
         if (res.status === 'error') {
           await rec.discard();
         } else {
@@ -121,6 +135,8 @@ export function usePresentation(settings: RunSettings) {
       }
       if (res.status === 'error') setRunError(res.message);
       setPhase(res.status === 'error' ? 'error' : 'finished');
+      // Nobody is going to talk to a video-only presenter, so stop paying for it.
+      if (video) await session.stop();
     } catch (e) {
       await rec.discard();
       setRunError((e as Error).message);
@@ -137,6 +153,9 @@ export function usePresentation(settings: RunSettings) {
 
   const clearVideo = useCallback(() => { dropCaptions(); rec.clear(); }, [dropCaptions, rec]);
 
+  /** Back to the choice between presenting live and making a video. */
+  const backToStart = useCallback(() => { setRunError(null); setPhase('idle'); setPos(0); frame.current.pos = 0; }, []);
+
   const endSession = useCallback(async () => {
     driver.current?.stop();
     await session.stop();
@@ -146,5 +165,5 @@ export function usePresentation(settings: RunSettings) {
   useEffect(() => () => { driver.current?.stop(); }, []);
   useEffect(() => { if (session.status === 'idle') driver.current?.stop(); }, [session.status]);
 
-  return { session, rec, phase, pos, setPos, runError, timings, captionFiles, start, stop, clearVideo, endSession };
+  return { session, rec, phase, mode, startedAt, pos, setPos, runError, timings, captionFiles, start, stop, clearVideo, backToStart, endSession };
 }

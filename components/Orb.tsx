@@ -15,7 +15,7 @@ export function Orb({ levelRef, photoUrl }: { levelRef: MutableRefObject<number>
   }, [levelRef]);
 
   return (
-    <div ref={el} className="orb" style={{ '--level': 0 } as React.CSSProperties}>
+    <div ref={el} className={`orb${photoUrl ? ' has-photo' : ''}`} style={{ '--level': 0 } as React.CSSProperties}>
       {photoUrl ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={photoUrl} alt="Presenter" className="orb-photo" />

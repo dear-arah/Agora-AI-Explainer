@@ -39,6 +39,21 @@ function useAppState() {
     [slides, narr.lines, style],
   );
 
+  // A video-only run reads the written script exactly; with no script it improvises from the slide text.
+  const videoStyle: PresentStyle = narr.hasAny ? 'script' : 'improvise';
+  const videoPlaylist = useMemo(
+    () => buildPlaylist(
+      slides.map((s, i) => ({
+        position: i, title: s.title, paragraphs: s.paragraphs, notes: s.notes,
+        narration: narr.lines[s.index]?.text ?? '', skipped: !!narr.lines[s.index]?.skip,
+      })),
+      videoStyle,
+    ),
+    [slides, narr.lines, videoStyle],
+  );
+  // About how long a video takes to make: it is made in real time, so this is about its length.
+  const videoSeconds = Math.round(videoPlaylist.reduce((t, i) => t + (i.expectedSeconds ?? 0) + 2, 0) + 15);
+
   // What the presenter is told about the deck when its session starts, so it can answer questions.
   const qaContext = useMemo<QaSlide[]>(
     () => slides.map((s, i) => ({ title: s.title, text: s.paragraphs, narration: narr.narrations[i] ?? '' })),
@@ -46,7 +61,7 @@ function useAppState() {
   );
 
   const present = usePresentation({
-    playlist, qaContext, slideUrls, photoUrl, layout, style, saveVideo, micOn,
+    playlist, videoPlaylist, videoStyle, qaContext, slideUrls, photoUrl, layout, style, saveVideo, micOn,
     slideTitles: slides.map((s) => s.title ?? `Slide ${s.index}`),
   });
 
@@ -89,7 +104,7 @@ function useAppState() {
 
   return {
     ...ingest, narr, present, consent, setConsent, layout, setLayout, photoUrl, setPhoto, style, setStyle,
-    saveVideo, setSaveVideo, micOn, setMicOn, playlist, preparing, blockedReason, openDeck, openSample, reset,
+    saveVideo, setSaveVideo, micOn, setMicOn, playlist, videoSeconds, preparing, blockedReason, openDeck, openSample, reset,
     ready: ingest.slides.length > 0 && !preparing,
   };
 }

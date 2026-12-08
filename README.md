@@ -2,7 +2,7 @@
 
 Upload a PowerPoint. An AI presenter explains your slides live, you can interrupt it by voice or text, and you download the result as an MP4 with captions. The presenter is an [Agora Conversational AI Engine](https://docs.agora.io/en/ai/overview) agent that speaks over Agora's real-time network, so the voice is produced and delivered live rather than rendered offline.
 
-Your actual slides are the background of the video. The presenter appears in a corner as an animated circle that glows with the voice, or as **your own picture**. It does not lip-sync (see [What does not work](#what-does-not-work)).
+Your actual slides are the background of the video. The presenter appears in a corner as a small, see-through circle that glows with the voice (it does not hide the slide; size and opacity are adjustable), or as **your own picture**. It does not lip-sync (see [What does not work](#what-does-not-work)).
 
 > Status: a working recipe, tested end to end in Chrome with the sample deck. Read [What does not work](#what-does-not-work) before you rely on it.
 
@@ -65,10 +65,10 @@ Open http://localhost:3000, click **Load sample deck** to try it, or upload your
 ## Use it
 
 1. **Upload.** Tick the box (slide text and pictures go to Agora's AI agent and to Google Gemini; on Gemini's free tier Google may use them to improve its products, so do not use a confidential deck), then choose your `.pptx`. The slides are drawn in your browser (about 3 to 16 seconds for decks of 11 to 42 slides), the script is drafted, and you land on the presenter. To get exact pictures, select a PDF export of the deck together with the `.pptx` (or a PDF alone).
-2. **Present.** Click **Start presenting**. The presenter connects (if Agora drops the first agent the page replaces it), the microphone opens, recording starts, and the talk begins. Speak or type a question at any time: the presenter stops, answers, then finishes its slide. Use headphones, or it can hear itself.
+2. **Present live, or make a video.** **Make video** needs no interaction: the presenter reads your script (or improvises from the slide text if there is none), a progress bar shows how far along it is, and the agent closes itself when done. It still takes about as long as the video, because the voice is produced live. **Present live** is the interactive talk: click it and the presenter connects (if Agora drops the first agent the page replaces it), the microphone opens, recording starts, and the talk begins. Speak or type a question at any time: the presenter stops, answers, then finishes its slide. Use headphones, or it can hear itself.
 3. **Download.** **Stop and save** ends the talk early; when it ends either way, the video replaces the stage with **Download video** and **Captions** right there. **Present again** runs it again.
 
-Other pages, each behind a button: **Edit script** (one box per slide, skip slides, rewrite with AI), **Settings** (presenter shape, corner, size, your own picture, "improvise from my script" or "read it exactly", recording and microphone on or off), **Details** (session, per-slide timings and agent events). The script is limited to about 2:30 for recording, with a warning from 2:00.
+Other pages, each behind a button: **Edit script** (one box per slide, skip slides, rewrite with AI), **Settings** (presenter shape, corner, size, opacity, your own picture, "improvise from my script" or "read it exactly", recording and microphone on or off), **Details** (session, per-slide timings and agent events). The script is limited to about 2:30 for recording, with a warning from 2:00.
 
 ## Costs
 

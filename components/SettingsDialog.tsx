@@ -35,6 +35,10 @@ export const SettingsDialog = forwardRef<HTMLDialogElement>(function SettingsDia
               Size {app.layout.sizePct}%
               <input type="range" min={10} max={40} value={app.layout.sizePct} onChange={(e) => patch({ sizePct: Number(e.target.value) })} />
             </label>
+            <label className="field" style={{ flex: 1 }}>
+              Opacity {Math.round(app.layout.opacity * 100)}%
+              <input type="range" min={20} max={100} step={5} value={Math.round(app.layout.opacity * 100)} onChange={(e) => patch({ opacity: Number(e.target.value) / 100 })} />
+            </label>
           </div>
           <label className="check">
             <input type="checkbox" checked={pictureOk} onChange={(e) => { setPictureOk(e.target.checked); if (!e.target.checked) app.setPhoto(null); }} />
