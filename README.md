@@ -64,11 +64,11 @@ Open http://localhost:3000, click **Load sample deck** to try it, or upload your
 
 ## Use it
 
-1. **Upload.** Tick the box (slide text and pictures go to Agora's AI agent and to Google Gemini; on Gemini's free tier Google may use them to improve its products, so do not use a confidential deck), then choose your `.pptx`. The slides are drawn in your browser (about 3 to 16 seconds for decks of 11 to 42 slides), the script is drafted, and you land on the presenter. To get exact pictures, select a PDF export of the deck together with the `.pptx` (or a PDF alone).
-2. **Present live, or make a video.** **Make video** needs no interaction: the presenter reads your script (or improvises from the slide text if there is none), a progress bar shows how far along it is, and the agent closes itself when done. It still takes about as long as the video, because the voice is produced live. **Present live** is the interactive talk: click it and the presenter connects (if Agora drops the first agent the page replaces it), the microphone opens, recording starts, and the talk begins. Speak or type a question at any time: the presenter stops, answers, then finishes its slide. Use headphones, or it can hear itself.
+1. **Upload.** Choose your `.pptx`. The slides are drawn in your browser (about 3 to 16 seconds for decks of 11 to 42 slides), the script is drafted, and you land on the presenter. To get exact pictures, select a PDF export of the deck together with the `.pptx` (or a PDF alone). If Gemini's main model is busy (Google answers "high demand" model by model), the app switches to a lighter model (`gemini-flash-lite-latest`, or your `LLM_FALLBACK_MODELS`), and if it still cannot write a script the presenter improvises from the slide text; **Rewrite with AI** on the Edit page tries again.
+2. **Make a video, or present live.** **Make video** (the main button) needs no interaction: the presenter reads your script (or improvises from the slide text if there is none), a progress bar shows how far along it is, and the agent closes itself when done. It still takes about as long as the video, because the voice is produced live. **Present live** is the interactive talk: click it and the presenter connects (if Agora drops the first agent the page replaces it), the microphone opens, recording starts, and the talk begins. Speak or type a question at any time: the presenter stops, answers, then finishes its slide. Use headphones, or it can hear itself.
 3. **Download.** **Stop and save** ends the talk early; when it ends either way, the video replaces the stage with **Download video** and **Captions** right there. **Present again** runs it again.
 
-Other pages, each behind a button: **Edit script** (one box per slide, skip slides, rewrite with AI), **Settings** (presenter shape, corner, size, opacity, your own picture, "improvise from my script" or "read it exactly", recording and microphone on or off), **Details** (session, per-slide timings and agent events). The script is limited to about 2:30 for recording, with a warning from 2:00.
+Other pages, each behind a button: **Edit script** (one box per slide, skip slides, rewrite with AI), **Settings** (presenter: circle, hidden, or your own picture; corner, size, opacity; "improvise from my script" or "read it exactly", recording and microphone on or off), **Details** (session, per-slide timings and agent events). The script is limited to about 2:30 for recording, with a warning from 2:00.
 
 ## Costs
 
@@ -108,7 +108,7 @@ The routes are short (the longest, starting an agent, is capped at 60 s, well un
 
 - The App Certificate and every key stay on the server; the browser only gets the App ID and short-lived tokens for its own user.
 - Slide text is treated as material to explain, never as instructions to the model.
-- Your picture and slides never leave the tab, except: slide text, titles and your script go to Agora's AI agent (it needs them to present and answer), and slide text plus small slide images go to Gemini to draft the script. You agree to both before uploading.
+- Your picture and slides never leave the tab, except: slide text, titles and your script go to Agora's AI agent (it needs them to present and answer), and slide text plus small slide images go to Gemini to draft the script. The app no longer asks for agreement before upload, so if you deploy it for others, tell them this (for example in your site's privacy note), and note that Gemini's free tier may use what it receives to improve Google's products.
 - Do not use a picture of someone who has not agreed, or of a public figure.
 
 ## Development

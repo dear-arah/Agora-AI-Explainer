@@ -14,9 +14,10 @@ function useAppState() {
   const ingest = useIngest();
   const narr = useNarration(ingest.slides, ingest.images);
 
-  const [consent, setConsent] = useState(false);
   const [layout, setLayout] = useState<PresenterLayout>(DEFAULT_LAYOUT);
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
+  /** circle: the glowing orb. hidden: no presenter on screen. photo: the user's own picture in the circle. */
+  const [presenterMode, setPresenterMode] = useState<'circle' | 'hidden' | 'photo'>('circle');
   const [style, setStyle] = useState<PresentStyle>('improvise');
   const [saveVideo, setSaveVideo] = useState(true);
   const [micOn, setMicOn] = useState(true);
@@ -60,8 +61,12 @@ function useAppState() {
     [slides, narr.narrations],
   );
 
+  // What is actually drawn: the mode decides the shape and whether the uploaded picture is used.
+  const shownLayout = useMemo<PresenterLayout>(() => ({ ...layout, shape: presenterMode === 'hidden' ? 'hidden' : 'circle' }), [layout, presenterMode]);
+  const shownPhoto = presenterMode === 'photo' ? photoUrl : null;
+
   const present = usePresentation({
-    playlist, videoPlaylist, videoStyle, qaContext, slideUrls, photoUrl, layout, style, saveVideo, micOn,
+    playlist, videoPlaylist, videoStyle, qaContext, slideUrls, photoUrl: shownPhoto, layout: shownLayout, style, saveVideo, micOn,
     slideTitles: slides.map((s) => s.title ?? `Slide ${s.index}`),
   });
 
@@ -69,8 +74,8 @@ function useAppState() {
   useEffect(() => {
     if (!pendingWrite || slides.length === 0 || ingest.busy) return;
     setPendingWrite(false);
-    if (consent) void narr.write();
-  }, [pendingWrite, slides, ingest.busy, consent, narr]);
+    void narr.write();
+  }, [pendingWrite, slides, ingest.busy, narr]);
 
   const openDeck = useCallback(async (files: File[]) => {
     const ok = await ingest.load(files);
@@ -103,7 +108,8 @@ function useAppState() {
   else if (narr.seconds > BLOCK_SECONDS) blockedReason = 'The script is too long to record (over 2:30). Shorten it or skip slides.';
 
   return {
-    ...ingest, narr, present, consent, setConsent, layout, setLayout, photoUrl, setPhoto, style, setStyle,
+    ...ingest, narr, present, layout: shownLayout, setLayout, photoUrl: shownPhoto, hasPhoto: Boolean(photoUrl), setPhoto,
+    presenterMode, setPresenterMode, style, setStyle,
     saveVideo, setSaveVideo, micOn, setMicOn, playlist, videoSeconds, preparing, blockedReason, openDeck, openSample, reset,
     ready: ingest.slides.length > 0 && !preparing,
   };

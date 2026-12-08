@@ -83,9 +83,9 @@ export default function Present() {
             <div className="controls">
               {(p.phase === 'idle' || p.phase === 'error') && (
                 <>
-                  <button className="primary big" onClick={() => void p.start('live')} disabled={Boolean(app.blockedReason)}>Present live</button>
-                  <button className="big" onClick={() => void p.start('video')} disabled={Boolean(app.blockedReason)}>Make video</button>
-                  <span className="status">{app.blockedReason ?? `Live: talk with the presenter. Video: no interaction, ready in about ${fmt(app.videoSeconds)}.`}</span>
+                  <button className="primary big" onClick={() => void p.start('video')} disabled={Boolean(app.blockedReason)}>Make video</button>
+                  <button className="big" onClick={() => void p.start('live')} disabled={Boolean(app.blockedReason)}>Present live</button>
+                  <span className="status">{app.blockedReason ?? `Video: ready in about ${fmt(app.videoSeconds)}. Live: talk with the presenter.`}</span>
                 </>
               )}
               {busy && (

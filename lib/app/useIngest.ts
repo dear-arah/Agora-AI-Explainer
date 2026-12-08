@@ -90,6 +90,10 @@ export function useIngest() {
 
   /** Developer aid: load a bundled sample (or ?deck=deckN from public/local-test). */
   const loadSample = useCallback(async (name = 'sample') => {
+    if (name.endsWith('.pdf')) {
+      const pdf = await fetch(`/local-test/${name}`).then((r) => r.arrayBuffer());
+      return load([new File([pdf], name)]);
+    }
     const local = /^deck\d+$/.test(name);
     const pptx = await fetch(local ? `/local-test/${name}.pptx` : `/samples/${name}.pptx`).then((r) => r.arrayBuffer());
     const files = [new File([pptx], `${name}.pptx`)];

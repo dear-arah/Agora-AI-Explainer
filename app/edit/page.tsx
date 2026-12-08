@@ -32,7 +32,7 @@ export default function Edit() {
               The presenter uses each line as its talking points.
             </p>
           </div>
-          <button onClick={() => void narr.write()} disabled={narr.busy || !app.consent}>{narr.busy ? 'Writing…' : 'Rewrite with AI'}</button>
+          <button onClick={() => void narr.write()} disabled={narr.busy}>{narr.busy ? 'Writing…' : 'Rewrite with AI'}</button>
         </div>
         {narr.error && <div className="notice error" role="alert" style={{ marginBottom: 12 }}>{narr.error}</div>}
 

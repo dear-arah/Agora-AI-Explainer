@@ -21,6 +21,7 @@ beforeEach(() => {
   vi.stubEnv('LLM_PROVIDER', 'gemini');
   vi.stubEnv('GOOGLE_API_KEY', 'test-key-value');
   vi.stubEnv('LLM_MODEL', '');
+  vi.stubEnv('GEMINI_RETRY_BASE_MS', '0');
 });
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -65,6 +66,68 @@ describe('gemini provider', () => {
     await generateNarration([slides[0]]);
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(JSON.parse(String((fetchMock.mock.calls[1][1] as RequestInit).body)).response_format).toBeUndefined();
+  });
+
+  it('tries again when Gemini is busy, then succeeds', async () => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch')
+      .mockImplementationOnce(() => jsonResponse({}, 503))
+      .mockImplementation(() => jsonResponse(geminiBody('{"slides":[{"index":1,"narration":"Ok."},{"index":2,"narration":""}]}')));
+    const out = await generateNarration(slides);
+    expect(out.narrations[0].narration).toBe('Ok.');
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('makes the last try text only, without the slide pictures', async () => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch')
+      .mockImplementationOnce(() => jsonResponse({}, 503))
+      .mockImplementationOnce(() => jsonResponse({}, 503))
+      .mockImplementation(() => jsonResponse(geminiBody('{"slides":[{"index":1,"narration":"Ok."},{"index":2,"narration":""}]}')));
+    await generateNarration(slides);
+    const bodies = fetchMock.mock.calls.map(([, init]) => JSON.parse(String((init as RequestInit).body)));
+    const hasImage = (b: { input: { type: string }[] }) => b.input.some((p) => p.type === 'image');
+    expect(bodies.map(hasImage)).toEqual([true, true, false]);
+  });
+
+  it('switches to the fallback model when the main one is busy, and reports which model wrote it', async () => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch')
+      .mockImplementationOnce(() => jsonResponse({ error: { message: 'gemini-4-hydrogen is currently experiencing high demand' } }, 503))
+      .mockImplementation(() => jsonResponse(geminiBody('{"slides":[{"index":1,"narration":"Ok."},{"index":2,"narration":""}]}')));
+    const out = await generateNarration(slides);
+    const models = fetchMock.mock.calls.map(([, init]) => JSON.parse(String((init as RequestInit).body)).model);
+    expect(models).toEqual(['gemini-4-hydrogen', 'gemini-flash-lite-latest']);
+    expect(out.model).toBe('gemini-flash-lite-latest');
+  });
+
+  it('takes its fallback models from LLM_FALLBACK_MODELS', async () => {
+    vi.stubEnv('LLM_FALLBACK_MODELS', 'model-b, model-c');
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(() => jsonResponse({}, 503));
+    await generateNarration(slides).catch(() => {});
+    const models = fetchMock.mock.calls.map(([, init]) => JSON.parse(String((init as RequestInit).body)).model);
+    expect(models).toEqual(['gemini-4-hydrogen', 'model-b', 'model-c']);
+  });
+
+  it('says plainly that Gemini is busy after three busy replies, and that the presenter will improvise', async () => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(() => jsonResponse({}, 503));
+    const err = await generateNarration(slides).catch((e) => e);
+    expect(err).toBeInstanceOf(NarrationError);
+    expect(err.status).toBe(503);
+    expect(err.message).toContain('busy');
+    expect(err.message).toContain('improvise');
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  it('treats a timeout like a busy reply', async () => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch')
+      .mockImplementationOnce(() => Promise.reject(new DOMException('timed out', 'TimeoutError')))
+      .mockImplementation(() => jsonResponse(geminiBody('{"slides":[{"index":1,"narration":"Ok."},{"index":2,"narration":""}]}')));
+    await expect(generateNarration(slides)).resolves.toMatchObject({ provider: 'gemini' });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not retry a rejected key', async () => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(() => jsonResponse({}, 403));
+    await expect(generateNarration(slides)).rejects.toThrow('rejected the key');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it('explains a missing key by variable name only', async () => {

@@ -9,17 +9,17 @@ export default function Upload() {
   const router = useRouter();
   const [over, setOver] = useState(false);
   const working = Boolean(app.preparing);
-  const locked = !app.consent || working;
+  const locked = working;
 
   // Once the slides are drawn and the script is drafted, go straight to the presenter.
   useEffect(() => { if (app.ready) router.push('/present'); }, [app.ready, router]);
 
-  // Developer aid: /?deck=sample (or deck1 for a local file) after ticking the box.
+  // Developer aid: /?deck=sample (or deck1 for a local file).
   const [auto] = useState(() => (typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('deck')));
   useEffect(() => {
-    if (auto && app.consent && !working && app.slides.length === 0 && !app.error) void app.openSample(auto);
+    if (auto && !working && app.slides.length === 0 && !app.error) void app.openSample(auto);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [auto, app.consent]);
+  }, [auto]);
 
   const pick = (list: FileList | File[] | null) => {
     const files = Array.from(list ?? []);
@@ -31,11 +31,6 @@ export default function Upload() {
       <main className="center">
         <h1>Slide Narrator</h1>
         <p className="sub">Upload a PowerPoint. An AI presenter explains it live, and you download the video.</p>
-
-        <label className="check">
-          <input type="checkbox" checked={app.consent} onChange={(e) => app.setConsent(e.target.checked)} />
-          <span>My slide text and pictures may be sent to Agora&apos;s AI and to Google Gemini.</span>
-        </label>
 
         <label
           className={`drop${over ? ' over' : ''}`}
