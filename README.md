@@ -2,6 +2,8 @@
 
 Upload a PowerPoint. An AI presenter explains your slides live, you can interrupt it by typing (voice interruption is built in but has not been tested yet), and you download the result as an MP4 plus a separate captions file. The presenter is an [Agora Conversational AI Engine](https://docs.agora.io/en/ai/overview) agent that speaks over Agora's real-time network, so the voice is produced and delivered live rather than rendered offline.
 
+**Demo Video:** [Agora AI Slide Narrator](https://youtu.be/0_y-IRZzmsA)
+
 Your actual slides are the background of the video. The presenter appears in a corner as a small, see-through circle that glows with the voice (it does not hide the slide; size and opacity are adjustable), or as **your own picture**. It does not lip-sync (see [What does not work](#what-does-not-work)).
 
 > Status: a working recipe, tested end to end in Chrome with the sample deck. Read [What does not work](#what-does-not-work) before you rely on it.
