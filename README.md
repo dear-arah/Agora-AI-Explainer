@@ -1,18 +1,20 @@
 # Slide Narrator
 
-Upload a PowerPoint. An AI presenter explains your slides live, you can interrupt it by voice or text, and you download the result as an MP4 with captions. The presenter is an [Agora Conversational AI Engine](https://docs.agora.io/en/ai/overview) agent that speaks over Agora's real-time network, so the voice is produced and delivered live rather than rendered offline.
+Upload a PowerPoint. An AI presenter explains your slides live, you can interrupt it by typing (voice interruption is built in but has not been tested yet), and you download the result as an MP4 plus a separate captions file. The presenter is an [Agora Conversational AI Engine](https://docs.agora.io/en/ai/overview) agent that speaks over Agora's real-time network, so the voice is produced and delivered live rather than rendered offline.
 
 Your actual slides are the background of the video. The presenter appears in a corner as a small, see-through circle that glows with the voice (it does not hide the slide; size and opacity are adjustable), or as **your own picture**. It does not lip-sync (see [What does not work](#what-does-not-work)).
 
 > Status: a working recipe, tested end to end in Chrome with the sample deck. Read [What does not work](#what-does-not-work) before you rely on it.
 
+> **What leaves your browser.** The slide files themselves are not uploaded: slides are read, drawn and recorded in your tab. But slide text, titles and your script are sent to Agora's AI agent so it can present and answer, and slide text plus small slide images are sent to Google's Gemini to draft the script. The app does not ask for consent before this; if you deploy it for others, tell them (see [Safety and privacy](#safety-and-privacy)).
+
 ## How it works
 
 ```
- .pptx ─► the browser reads the slides and draws each one as a picture       (nothing is uploaded)
+ .pptx ─► the browser reads the slides and draws each one as a picture       (the file stays in your browser)
         │   (a PDF export can be added for sharper pictures)
         ▼
- script ─► /api/narrate ─► Gemini drafts ~40 words per slide                (slide text is sent; you agree first)
+ script ─► /api/narrate ─► Gemini drafts ~40 words per slide                (slide text and small slide images go to Gemini; no consent prompt)
         │   editable on the Edit page
         ▼
  Start  ─► an Agora agent joins a channel; the browser joins as a participant
@@ -26,7 +28,7 @@ Your actual slides are the background of the video. The presenter appears in a c
 
 What Agora does: runs the agent (listening, thinking, voice), carries the audio in real time over RTC, handles interruptions, and reports when the agent starts and stops talking over RTM (Signaling). Those signals are how a slide knows when it is finished and when someone has broken in. Your browser draws and records the picture.
 
-Nothing is stored on a server. Slides, pictures and the finished video live in the tab and disappear when it closes.
+This app stores nothing on its server. Slides, pictures and the finished video live in the tab and disappear when it closes. (Slide text still passes through Agora and Google, as described above.)
 
 ## What you need
 
@@ -64,11 +66,11 @@ Open http://localhost:3000, click **Load sample deck** to try it, or upload your
 
 ## Use it
 
-1. **Upload.** Choose your `.pptx`. The slides are drawn in your browser (about 3 to 16 seconds for decks of 11 to 42 slides), the script is drafted, and you land on the presenter. To get exact pictures, select a PDF export of the deck together with the `.pptx` (or a PDF alone). If Gemini's main model is busy (Google answers "high demand" model by model), the app tries lighter models in turn (`gemini-flash-lite-latest`, `gemini-3.5-flash-lite`, `gemini-3.1-flash-lite`, or your `LLM_FALLBACK_MODELS`), and if it still cannot write a script the presenter improvises from the slide text; **Rewrite with AI** on the Edit page tries again.
-2. **Make a video, or present live.** **Make video** (the main button) needs no interaction: the presenter explains each slide in its own words, using your script line as the key message plus the slide's own text and speaker notes (choose **Read it exactly** in Settings to have it read the script word for word), a progress bar shows how far along it is, and the agent closes itself when done. It still takes about as long as the video, because the voice is produced live. **Present live** is the interactive talk: click it and the presenter connects (if Agora drops the first agent the page replaces it), the microphone opens, recording starts, and the talk begins. Speak or type a question at any time: the presenter stops, answers, then finishes its slide. Use headphones, or it can hear itself.
-3. **Download.** **Stop and save** ends the talk early; when it ends either way, the video replaces the stage with **Download video** and **Captions** right there. **Present again** runs it again.
+1. **Upload.** Choose your `.pptx`. The slides are drawn in your browser (about 3 to 16 seconds for decks of 11 to 42 slides; scripting and answering questions accept at most 40 slides, see below), the script is drafted, and you land on the presenter. To get exact pictures, select a PDF export of the deck together with the `.pptx` (or a PDF alone). If Gemini's main model is busy (Google answers "high demand" model by model), the app tries lighter models in turn (`gemini-flash-lite-latest`, `gemini-3.5-flash-lite`, `gemini-3.1-flash-lite`, or your `LLM_FALLBACK_MODELS`), and if it still cannot write a script the presenter improvises from the slide text; **Rewrite with AI** on the Edit page tries again.
+2. **Make a video, or present live.** **Make video** (the main button) needs no interaction: the presenter explains each slide in its own words, using your script line as the key message plus the slide's own text and speaker notes (choose **Read it exactly** in Settings to have it read the script word for word), a progress bar shows how far along it is, and the agent closes itself when done. It still takes about as long as the video, because the voice is produced live. **Present live** is the interactive talk: click it and the presenter connects (if Agora drops the first agent the page replaces it), the microphone opens, recording starts, and the talk begins. Type a question at any time: the presenter stops, answers, then finishes its slide. Speaking a question uses the same path but has not been tested (see [What does not work](#what-does-not-work)). Use headphones, or it can hear itself.
+3. **Download.** **Stop and save** ends the talk early; when it ends either way, the video replaces the stage with **Download video** and **Captions** right there. The captions are separate files (WebVTT and SRT) that you download next to the MP4; they are not burned into the video. **Present again** runs it again.
 
-Other pages, each behind a button: **Edit script** (one box per slide, skip slides, rewrite with AI), **Settings** (presenter: circle, hidden, or your own picture; corner, size, opacity; "improvise from my script" or "read it exactly", recording and microphone on or off), **Details** (session, per-slide timings and agent events). There is no length limit: the presenter takes the time each slide deserves (about 35 seconds a slide when it improvises: an 11-slide deck made a 6-minute video), so a bigger deck makes a longer video.
+Other pages, each behind a button: **Edit script** (one box per slide, skip slides, rewrite with AI), **Settings** (presenter: circle, hidden, or your own picture; corner, size, opacity; "improvise from my script" or "read it exactly", recording and microphone on or off), **Details** (session, per-slide timings and agent events). There is no cap on video length, but a deck can have at most **40 slides**: the narration request and the presenter's question-answering context both reject more than 40, so a longer deck gets "Send between 1 and 40 slides." when drafting the script, and the presenter would start without the deck as reference material. Split bigger decks. Within that limit the presenter takes the time each slide deserves (about 35 seconds a slide when it improvises: an 11-slide deck made a 6-minute video), so a bigger deck makes a longer video.
 
 ## Costs
 
@@ -86,6 +88,7 @@ Honest list, from testing in November 2026. Details and evidence are in [docs/fe
 - **Agora agents sometimes fail to join.** Roughly 1 in 6 to 3 in 10 agent starts ended with "RTC connection error" a few seconds after starting. The app watches each new agent for five seconds and replaces failures (up to six tries), so you usually only see a longer "starting" time. The cause is not known.
 - **The tab must stay in front while recording.** A background tab stops drawing frames. The result warns you if that happened.
 - **Browsers.** MP4 recording was verified in Chrome 156 only. Safari and Firefox are untested.
+- **Decks are limited to 40 slides.** The narration route and the presenter's question-answering context both reject more than 40 slides, and the video length itself is not capped. One of the four real test decks had 42 slides: it was drawn correctly, but it is over this limit for scripting and Q&A.
 - **Captions are separate files**, not burned into the picture. Their words are what the presenter actually said and each slide's start and end are measured; the timing between sentences inside a slide is estimated.
 - **Slide pictures drawn from the PowerPoint are good but not perfect.** On four real decks (11 to 42 slides) layouts, pictures, tables and logos came through; one dark-themed deck lost a few full-slide background images. A PDF export is exact.
 - **A real user picture was not recorded live;** the drawing is unit-tested and the picture preview was checked on screen.
